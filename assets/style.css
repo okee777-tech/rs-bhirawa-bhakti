@@ -637,3 +637,65 @@ table.schedule .doc-cell { display: flex; align-items: center; gap: .7rem; }
 .event-body .meta { color: var(--accent-600); font-weight: 600; }
 .event-body h3 { margin: .25rem 0 .35rem; font-size: 1.08rem; line-height: 1.35; }
 .event-body p { color: var(--ink); opacity: .85; margin: 0; font-size: .95rem; }
+
+/* ---------- Badge review Google ---------- */
+.review-card {
+  max-width: 420px;
+  margin: 0 auto;
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--primary-50);
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(32, 56, 39, .08);
+  padding: 2rem 1.6rem;
+}
+.review-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  margin-bottom: .8rem;
+}
+.review-g {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: conic-gradient(from -45deg, #4285f4 0 25%, #34a853 25% 50%, #fbbc05 50% 75%, #ea4335 75% 100%);
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+.review-title {
+  font-weight: 700;
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+.stars {
+  position: relative;
+  display: inline-block;
+  font-size: 1.9rem;
+  line-height: 1;
+  letter-spacing: .1em;
+}
+.stars-bg { color: #d8dee3; }
+.stars-fill {
+  position: absolute;
+  top: 0; left: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  color: #f5b301;
+}
+.review-score {
+  margin-top: .35rem;
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+.review-score b { font-size: 1.6rem; font-weight: 800; }
+.review-count {
+  margin: .35rem 0 1.1rem;
+  color: var(--ink);
+  opacity: .8;
+  font-size: .95rem;
+}

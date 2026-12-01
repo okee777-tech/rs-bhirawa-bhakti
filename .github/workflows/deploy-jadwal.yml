@@ -35,6 +35,7 @@ jobs:
       KONTAK_CSV_URL: ${{ vars.KONTAK_CSV_URL != '' && vars.KONTAK_CSV_URL || secrets.KONTAK_CSV_URL || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQFcDklj6y4iynfYzuC8DzU1zN1jmrlgbr9qhGhAlk3XmmAZvC4ZcmUAFqPf7BL_Fbp1bEd8N6q_G7B/pub?output=csv&gid=285377610' }}
       HERO_CSV_URL: ${{ vars.HERO_CSV_URL != '' && vars.HERO_CSV_URL || secrets.HERO_CSV_URL || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQFcDklj6y4iynfYzuC8DzU1zN1jmrlgbr9qhGhAlk3XmmAZvC4ZcmUAFqPf7BL_Fbp1bEd8N6q_G7B/pub?output=csv&gid=512670195' }}
       KEGIATAN_CSV_URL: ${{ vars.KEGIATAN_CSV_URL != '' && vars.KEGIATAN_CSV_URL || secrets.KEGIATAN_CSV_URL || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQFcDklj6y4iynfYzuC8DzU1zN1jmrlgbr9qhGhAlk3XmmAZvC4ZcmUAFqPf7BL_Fbp1bEd8N6q_G7B/pub?output=csv&gid=761875205' }}
+      REVIEW_CSV_URL: ${{ vars.REVIEW_CSV_URL != '' && vars.REVIEW_CSV_URL || secrets.REVIEW_CSV_URL || '' }}
 
     steps:
       - name: Ambil repo
@@ -269,8 +270,28 @@ jobs:
             fi
           fi
 
+          BARU_REVIEW="-"
+
+          if [ -n "${REVIEW_CSV_URL:-}" ]; then
+            case "$REVIEW_CSV_URL" in
+              *pubhtml*)
+                REVIEW_CSV_URL="${REVIEW_CSV_URL%pubhtml*}pub?output=csv"
+                echo "REVIEW_CSV_URL=$REVIEW_CSV_URL" >> "$GITHUB_ENV"
+                ;;
+            esac
+            for i in 1 2 3 4 5 6 7 8 9 10; do
+              curl -sSL --max-time 60 -o /tmp/review.csv "$REVIEW_CSV_URL" || true
+              BARIS_RV=$(head -1 /tmp/review.csv 2>/dev/null || true)
+              if printf '%s' "$BARIS_RV" | grep -qi "rating"; then break; fi
+              sleep 10
+            done
+            if [ -f /tmp/review.csv ]; then
+              BARU_REVIEW=$(sha256sum /tmp/review.csv | cut -d' ' -f1)
+            fi
+          fi
+
           BARU_JADWAL=$(sha256sum /tmp/jadwal.csv | cut -d' ' -f1)
-          BARU="${BARU_JADWAL}:${BARU_LAYANAN}:${BARU_GALERI}:${BARU_BERITA}:${BARU_SLIDER}:${BARU_PROFIL}:${BARU_PENGUMUMAN}:${BARU_KONTAK}:${BARU_HERO}:${BARU_KEGIATAN}"
+          BARU="${BARU_JADWAL}:${BARU_LAYANAN}:${BARU_GALERI}:${BARU_BERITA}:${BARU_SLIDER}:${BARU_PROFIL}:${BARU_PENGUMUMAN}:${BARU_KONTAK}:${BARU_HERO}:${BARU_KEGIATAN}:${BARU_REVIEW}"
           LAMA=$(cat .jadwal-terakhir 2>/dev/null || echo "-")
           echo "sidik jari baru: $BARU"
           echo "sidik jari lama: $LAMA"
@@ -287,7 +308,7 @@ jobs:
         if: steps.cek.outputs.berubah == '1' || github.event_name == 'push'
         run: |
           set -euo pipefail
-          python3 tools/fetch-google-sheet.py "$SHEET_CSV_URL" "${LAYANAN_CSV_URL:-}" "${GALERI_CSV_URL:-}" "${BERITA_CSV_URL:-}" "${SLIDER_CSV_URL:-}" "${PROFIL_CSV_URL:-}" "${PENGUMUMAN_CSV_URL:-}" "${KONTAK_CSV_URL:-}" "${HERO_CSV_URL:-}" "${KEGIATAN_CSV_URL:-}"
+          python3 tools/fetch-google-sheet.py "$SHEET_CSV_URL" "${LAYANAN_CSV_URL:-}" "${GALERI_CSV_URL:-}" "${BERITA_CSV_URL:-}" "${SLIDER_CSV_URL:-}" "${PROFIL_CSV_URL:-}" "${PENGUMUMAN_CSV_URL:-}" "${KONTAK_CSV_URL:-}" "${HERO_CSV_URL:-}" "${KEGIATAN_CSV_URL:-}" "${REVIEW_CSV_URL:-}"
           python3 tools/banding-jadwal.py | tail -3 || true
 
       - name: Siapkan folder publik

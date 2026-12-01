@@ -30,6 +30,7 @@ PENGUMUMAN_CSV = ROOT / "data" / "pengumuman.csv"
 KONTAK_CSV = ROOT / "data" / "kontak.csv"
 HERO_CSV = ROOT / "data" / "hero.csv"
 KEGIATAN_CSV = ROOT / "data" / "kegiatan.csv"
+REVIEW_CSV = ROOT / "data" / "review.csv"
 GALERI_HTML = ROOT / "galeri.html"
 BERITA_HTML = ROOT / "berita.html"
 
@@ -59,6 +60,8 @@ HER_MULAI = "<!-- HERO:MULAI -->"
 HER_SELESAI = "<!-- HERO:SELESAI -->"
 KEG_MULAI = "<!-- KEGIATAN:MULAI -->"
 KEG_SELESAI = "<!-- KEGIATAN:SELESAI -->"
+REV_MULAI = "<!-- REVIEW:MULAI -->"
+REV_SELESAI = "<!-- REVIEW:SELESAI -->"
 
 HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 HARI_IDX = {h: i for i, h in enumerate(HARI)}
@@ -693,6 +696,56 @@ def build_kegiatan():
     return '<div class="grid grid-3">\n' + "\n".join(cards) + "\n</div>"
 
 
+def build_review():
+    """Badge rating Google (dari data/review.csv)."""
+    if not REVIEW_CSV.exists():
+        return None
+    with REVIEW_CSV.open(newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    if not rows:
+        return None
+    r = rows[0]
+    rating = (r.get("rating") or "").strip()
+    if not rating:
+        return None
+    jumlah = (r.get("jumlahulasan") or "").strip()
+    link = (r.get("linkgoogle") or "").strip()
+
+    try:
+        val = float(rating)
+    except ValueError:
+        val = 0.0
+    val = max(0.0, min(5.0, val))
+    pct = round(val / 5.0 * 100.0, 1)
+    tampil = "%g" % val
+
+    if jumlah and jumlah != "0":
+        count_html = f'<p class="review-count">Berdasarkan <b>{html.escape(jumlah)}</b> ulasan di Google</p>'
+    else:
+        count_html = '<p class="review-count">Ulasan di Google</p>'
+
+    btn = ""
+    if link:
+        btn = (f'<a href="{html.escape(link)}" target="_blank" rel="noopener" class="btn btn-primary">'
+               f'⭐ Beri Ulasan di Google</a>')
+
+    return (
+        '<div class="review-card">\n'
+        '  <div class="review-head">\n'
+        '    <span class="review-g">G</span>\n'
+        '    <span class="review-title">Google Review</span>\n'
+        '  </div>\n'
+        f'  <div class="stars" aria-label="Rating {html.escape(tampil)} dari 5">\n'
+        '    <span class="stars-bg">★★★★★</span>\n'
+        f'    <span class="stars-fill" style="width:{pct}%">★★★★★</span>\n'
+        '  </div>\n'
+        f'  <div class="review-score"><b>{html.escape(tampil)}</b> / 5</div>\n'
+        f'  {count_html}\n'
+        f'  {btn}\n'
+        '</div>'
+    )
+
+
 def main():
     if not CSV.exists():
         raise SystemExit(f"FAIL: {CSV} belum ada. Jalankan tools/extract-jadwal.py dulu.")
@@ -881,6 +934,22 @@ def main():
                 print("⚠️ data/kegiatan.csv kosong/tidak ada — kegiatan dibiarkan apa adanya.")
         else:
             print(f"⚠️ penanda {KEG_MULAI}/{KEG_SELESAI} tidak ada di index.html.")
+
+    # --- Beranda: badge review Google ---
+    if INDEX.exists():
+        idx = INDEX.read_text(encoding="utf-8")
+        if REV_MULAI in idx and REV_SELESAI in idx:
+            rev = build_review()
+            if rev:
+                v1 = idx.index(REV_MULAI) + len(REV_MULAI)
+                v2 = idx.index(REV_SELESAI)
+                idx = idx[:v1] + "\n" + rev + "\n      " + idx[v2:]
+                INDEX.write_text(idx, encoding="utf-8")
+                print("✅ index.html: badge review Google ditulis.")
+            else:
+                print("⚠️ data/review.csv kosong/tidak ada — review dibiarkan apa adanya.")
+        else:
+            print(f"⚠️ penanda {REV_MULAI}/{REV_SELESAI} tidak ada di index.html.")
 
     # --- Galeri ---
     if GALERI_HTML.exists():

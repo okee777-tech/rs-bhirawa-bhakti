@@ -274,3 +274,23 @@ function setupKegiatan() {
 
   Logger.log('OK: tab "Kegiatan" siap. Tanggal pakai format DD/MM/YYYY. Publish tab ini ke web.');
 }
+
+/** Buat tab "Review" (rating bintang Google) — jalankan sekali. */
+function setupReview() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName('Review');
+  if (!sheet) sheet = ss.insertSheet('Review');
+
+  const headers = ['Rating', 'JumlahUlasan', 'LinkGoogle'];
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+
+  if (sheet.getLastRow() < 2) {
+    sheet.getRange(2, 1, 1, headers.length).setValues([[
+      '4.8',
+      '0',
+      'https://share.google/pCeV6u0LFJbp1BMr4'
+    ]]);
+  }
+
+  Logger.log('OK: tab "Review" siap. Isi angka Rating & JumlahUlasan sesuai Google, lalu publish tab ini ke web.');
+}

@@ -47,6 +47,8 @@ PENGUMUMAN_URL_FILE = DATA / "pengumuman-url.txt"
 KONTAK_URL_FILE = DATA / "kontak-url.txt"
 HERO_URL_FILE = DATA / "hero-url.txt"
 KEGIATAN_URL_FILE = DATA / "kegiatan-url.txt"
+REVIEW_OUT = DATA / "review.csv"
+REVIEW_URL_FILE = DATA / "review-url.txt"
 BUILD = ROOT / "tools" / "build-jadwal.py"
 
 HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
@@ -141,6 +143,13 @@ COLS_KEGIATAN = {
     "waktu": ["waktu", "jam", "pukul", "time"],
     "tempat": ["tempat", "lokasi", "ruang", "place"],
     "deskripsi": ["deskripsi", "keterangan", "deskripsi", "detail", "description"],
+}
+
+# kolom tab "Review" (rating Google) -> kandidat header
+COLS_REVIEW = {
+    "rating": ["rating", "bintang", "nilai", "skor", "score", "star"],
+    "jumlahulasan": ["jumlahulasan", "ulasan", "review", "jumlahreview", "jumlah"],
+    "linkgoogle": ["linkgoogle", "link", "url", "linkgoogle", "googlereview"],
 }
 
 
@@ -532,6 +541,36 @@ def fetch_kegiatan(src):
     return True
 
 
+def fetch_review(src):
+    """Ambil tab Review -> data/review.csv. Balikan True kalau berhasil."""
+    text = read_source(src)
+    rows = list(csv.DictReader(text.splitlines()))
+    if not rows:
+        print("⚠️  Review: CSV kosong / header tidak terbaca (dilewati).")
+        return False
+    cols = find_cols(rows[0].keys(), COLS_REVIEW)
+
+    def g(row, canon):
+        i = cols.get(canon)
+        return "" if i is None else list(row.values())[i]
+
+    row = rows[0]
+    out = [{
+        "rating": g(row, "rating").strip(),
+        "jumlahulasan": g(row, "jumlahulasan").strip(),
+        "linkgoogle": g(row, "linkgoogle").strip(),
+    }]
+
+    REVIEW_OUT.parent.mkdir(parents=True, exist_ok=True)
+    fields = ["rating", "jumlahulasan", "linkgoogle"]
+    with REVIEW_OUT.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        w.writerows(out)
+    print(f"✅ review -> {REVIEW_OUT.name}")
+    return True
+
+
 def main():
     if len(sys.argv) > 1:
         src = sys.argv[1].strip()
@@ -729,6 +768,20 @@ def main():
         DATA.mkdir(parents=True, exist_ok=True)
         KEGIATAN_URL_FILE.write_text(kegiatan_src + "\n", encoding="utf-8")
         fetch_kegiatan(kegiatan_src)
+
+    # --- tab Review (opsional) ---
+    review_src = None
+    if len(sys.argv) > 11:
+        review_src = sys.argv[11].strip()
+    elif os.environ.get("REVIEW_CSV_URL"):
+        review_src = os.environ["REVIEW_CSV_URL"].strip()
+    elif REVIEW_URL_FILE.exists():
+        review_src = REVIEW_URL_FILE.read_text(encoding="utf-8").strip().splitlines()[0]
+
+    if review_src and review_src.startswith("http"):
+        DATA.mkdir(parents=True, exist_ok=True)
+        REVIEW_URL_FILE.write_text(review_src + "\n", encoding="utf-8")
+        fetch_review(review_src)
 
     # bangun ulang semua bagian dari sheet
     subprocess.run([sys.executable, str(BUILD)], check=True)
